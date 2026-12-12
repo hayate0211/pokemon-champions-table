@@ -17,7 +17,7 @@ function chartHtml() {
     const c = f === 0 ? "x0" : f >= 2 ? "x2" : f < 1 ? "xh" : "x1";
     return `<div class="c ${c} t-${a.id}">${f === 0 ? "×" : f >= 2 ? "●" : f < 1 ? "△" : ""}</div>`;
   }).join("")).join("");
-  return `<div class="tchart" id="tchart"><div class="th corner"><i>防→</i><i>攻↓</i></div>${head}${body}</div>`;
+  return `<div class="tcwrap" id="tchart"><div class="tclab tp">防御側のポケモンのタイプ</div><div class="tcrow"><div class="tclab left"><span>攻撃側の技のタイプ</span></div><div class="tchart"><div class="th corner"></div>${head}${body}</div></div></div>`;
 }
 
 /* ---------- speed graph ---------- */
@@ -45,7 +45,7 @@ function layout() {
   const H = row.clientHeight - 14;
   const w = Math.floor(((H - 36) / maxStack - 3) / 1.2);                     // the size at which the tallest column fits without scrolling
   row.style.setProperty("--colmin", Math.max(46, Math.min(72, w)) + "px");
-  const ch = $("#tchart"); if (ch) { const s = Math.min(H - 8, 580); ch.style.width = ch.style.height = s + "px"; }
+  const ch = $("#tchart"); if (ch) ch.style.width = Math.min(H - 8, 580) + "px";
 }
 
 /* ---------- hover / tap card: the types (icons only) and the six base stats ---------- */

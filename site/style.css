@@ -16,15 +16,19 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 14px 8p
 .ty{width:100%;height:100%;display:block;object-fit:contain}
 .tchart{container-type:inline-size;display:grid;grid-template-columns:repeat(19,1fr);grid-auto-rows:1fr;gap:.35cqw;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:1cqw;cursor:pointer;aspect-ratio:1/1;width:100%}
 .tchart .th{display:flex;align-items:center;justify-content:center;padding:.4cqw}
-.tchart .corner{position:relative;font-size:2.2cqw;color:var(--muted)}
-.tchart .corner i{font-style:normal;position:absolute}
-.tchart .corner i:first-child{right:.4cqw;top:.2cqw}.tchart .corner i:last-child{left:.4cqw;bottom:.2cqw}
 .tchart .c{display:flex;align-items:center;justify-content:center;font-size:3.6cqw;font-weight:800;border-radius:.6cqw;background:color-mix(in srgb,var(--tc,#999) 16%,var(--panel))}
 .tchart .x2{color:#e11d74}.tchart .xh{color:#2563eb;font-size:3cqw}.tchart .x0{color:var(--text)}
 .t-normal{--tc:#a8a77a}.t-fire{--tc:#ee8130}.t-water{--tc:#6390f0}.t-electric{--tc:#f7d02c}.t-grass{--tc:#7ac74c}.t-ice{--tc:#96d9d6}
 .t-fighting{--tc:#c22e28}.t-poison{--tc:#a33ea1}.t-ground{--tc:#e2bf65}.t-flying{--tc:#a98ff3}.t-psychic{--tc:#f95587}.t-bug{--tc:#a6b91a}
 .t-rock{--tc:#b6a136}.t-ghost{--tc:#735797}.t-dragon{--tc:#6f35fc}.t-dark{--tc:#705746}.t-steel{--tc:#b7b7ce}.t-fairy{--tc:#d685ad}
-.tchart{transition:opacity .15s}.tchart.fade{opacity:.22}
+.tcwrap{container-type:inline-size;display:flex;flex-direction:column;gap:.6cqw;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:1cqw;cursor:pointer;width:100%;transition:opacity .15s}
+.tcwrap.fade{opacity:.22}
+.tcwrap .tchart{border:0;padding:0;border-radius:0;background:none;flex:1;min-width:0}
+.tcrow{display:flex;gap:.6cqw}
+.tclab{flex:none;display:flex;align-items:center;justify-content:center;font-size:2.6cqw;font-weight:700;color:var(--muted);letter-spacing:.05em}
+.tclab.tp{height:4cqw}
+.tclab.left{width:4cqw}
+.tclab.left span{writing-mode:vertical-rl;white-space:nowrap}
 
 /* ----- hover / tap card ----- */
 #spcard{position:fixed;z-index:50;width:190px;background:var(--panel);color:var(--text);border:2px solid var(--accent);border-radius:14px;padding:9px 12px;box-shadow:0 10px 32px rgba(30,27,75,.4);pointer-events:none}
@@ -41,7 +45,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 14px 8p
 /* ----- PC: histogram ----- */
 .graph{flex:1;min-height:0;display:flex;flex-direction:column}
 .spcolsrow{flex:1;min-height:0;position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(var(--colmin,62px),1fr));gap:6px;align-items:end;overflow:auto;padding:2px 2px 4px;border-bottom:2px solid var(--line)}
-.spcolsrow>.tchart{position:absolute;left:4px;top:4px;z-index:6;width:auto;box-shadow:0 4px 16px rgba(30,27,75,.35)}
+.spcolsrow>.tcwrap{position:absolute;left:4px;top:4px;z-index:6;width:auto;box-shadow:0 4px 16px rgba(30,27,75,.35)}
 .spcol{container-type:inline-size;min-width:0;display:flex;flex-direction:column;justify-content:flex-end}
 .spstack{display:flex;flex-direction:column;gap:3px;justify-content:flex-end}
 .spmon2{box-sizing:border-box;width:100%;aspect-ratio:1/1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1cqw;padding:2cqw;border:1px solid var(--line);background:var(--panel);border-radius:10px;line-height:1.2;cursor:default}
@@ -56,7 +60,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 14px 8p
 body:not(.wide) main{overflow:auto;display:block}
 .tcbox{margin:4px 0 12px}
 .tcbox summary{font-weight:800;margin-bottom:6px;cursor:pointer}
-.tcbox .tchart{max-width:560px;margin:0 auto}
+.tcbox .tcwrap{max-width:560px;margin:0 auto}
 .lh{font-size:16px;margin:10px 0 6px;padding-left:8px;border-left:4px solid var(--accent)}
 .sprow{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}
 .spnum{flex:none;width:42px;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;text-align:right;padding-top:2px}
