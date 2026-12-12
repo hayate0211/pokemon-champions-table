@@ -2,6 +2,7 @@
 
 ポケモンチャンピオンズ(シングル)の、**使用率上位50匹の素早さ種族値**を速い順に並べた表と、**タイプ相性表**の静的サイトです。
 ポケモンにカーソルを合わせると(クリック/スマホはタップで固定)、タイプ、6つの種族値、よく使う技の上位6つ(順位の順のみ。HPの行から順に並びます)が出ます。技をタップすると、タイプ・分類・威力・命中・PP・接触の有無・説明が出ます。固定したカードは、外側をタップするまで、消えません。メガシンカ後の姿も入っています。
+特性(使われているもの。メガシンカ後は、その姿の特性)と、よく持たせる持ち物の上位3つも出ます。タップすると、説明が出ます。スマホでは、画面の右下の「相性表」ボタンで、タイプ相性表を、どこからでも開けます。
 
 - サイトは `site/` の中身だけです(HTML・JS・CSS・画像・`data/speed.json`)。サーバーもデータベースも要りません。
 - データは、**1日1回**、GitHub Actions が作り直します(`scripts/build_data.py`)。見に来た人のブラウザが API を叩くことは、ありません。
@@ -41,6 +42,8 @@ Python 3.9 以上が必要です。追加のインストールは、要りませ
 - **ゲームのアップデートがあったら**: `src/champions_patches.json` に変更を足し、必要なら `src/move_effects_ja.json` の文も直して、`python scripts/build_moves.py` を実行し、`site/data/moves.json` をコミットします(Claude に頼めば、やります)。
 - 新しい技が、よく使う技の順位に出たとき: `site/data/moves.json` に無いと、カードに「この技のデータは、まだ登録されていません」と出ます。毎日のビルドのログ(Actions)にも、`moves without data` と、技の名前が出ます。上と同じ手順で、足します。間違った数字は、出しません。
 - 名前・種族値・タイプ・相性・技の日本語名: [PokeAPI](https://github.com/PokeAPI/pokeapi) の表(`src/pokeapi/`)。
+- 特性・持ち物の名前と説明: PokeAPI の、ゲーム内の説明(`src/names_ja.json` と `site/data/dex.json`。`python scripts/build_dex.py` で作ります。毎日は取りません)。チャンピオンズだけの変更は、反映されていません。特性・持ち物の順位(名前だけ)は、championsbattledata の API から、毎日取ります。
+- アップデートへの対応は、Claude Code のスキル `champions-patch-update` にまとめてあります(「パッチが来た」と伝えれば、手順どおりにやります)。
 - メガシンカ後の種族値・タイプ: [Pokémon Showdown](https://pokemonshowdown.com/) のデータ。
 - ポケモンとタイプの画像: [PokeAPI/sprites](https://github.com/PokeAPI/sprites)。
 - ポケモンは、任天堂・クリーチャーズ・ゲームフリークの著作物です。非公式のファンサイトです。

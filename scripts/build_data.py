@@ -173,12 +173,12 @@ def showdown_megas():
             continue
         if not v.get("requiredItem"):
             continue
-        out.append({"name": v["name"], "base": v.get("baseSpecies"), "forme": forme, "stone": v["requiredItem"],
+        out.append({"name": v["name"], "base": v.get("baseSpecies"), "forme": forme, "stone": v["requiredItem"], "ability": next(iter(v.get("abilities", {}).values()), None),
                     "types": [t.lower() for t in v["types"]], "stats": {k: v["baseStats"][k] for k in ("hp", "atk", "def", "spa", "spd", "spe")}})
     return out
 
 
-def megas_of(base_en, base_ja, sd, used, dsm):
+def megas_of(base_en, base_ja, sd, used, dsm, NJ):
     """Mega forms of one ranked species that exist in Champions: their stone is used in the ladder statistics, or the Champions dataset lists the form.
     (Forms with the same letter and the same Speed, e.g. the three Tatsugiri forms, are shown once.)"""
     key = base_en.split("-")[0]
@@ -191,20 +191,29 @@ def megas_of(base_en, base_ja, sd, used, dsm):
         spe = x["stats"]["spe"]
         if (x["stone"] in used or (key, letter) in dsm) and (letter, spe) not in seen:
             seen.add((letter, spe))
-            out.append({"rank": 0, "name": "メガ" + re.sub(r"\(.*\)", "", base_ja) + letter, "en": x["name"], "types": x["types"], "base": x["stats"], "mega": True})
+            out.append({"rank": 0, "name": "メガ" + re.sub(r"\(.*\)", "", base_ja) + letter, "en": x["name"], "types": x["types"], "base": x["stats"], "mega": True,
+                        "abilities": [ja_name(NJ, "abilities", x["ability"])] if x["ability"] else [], "items": [ja_name(NJ, "items", x["stone"])]})
     return out
 
 
+def ja_name(NJ, kind, en):
+    """Japanese name of an ability / item from src/names_ja.json (made by scripts/build_dex.py); the English name when it is not there yet"""
+    return NJ[kind].get(norm(en)) or en
+
+
 def usage(T, sid):
-    """(mega stones that are used, the 6 most used moves in Japanese) of one species - from the one request we make per species anyway"""
+    """(mega stones that are used, the 6 most used moves in Japanese, abilities and the 3 most used items in English) of one species - from the one request we make per species anyway"""
     try:
         d = get(f"{API}/battle/Singles/{sid}")
     except Exception as e:                          # noqa: BLE001
         print(f"  (no usage data for {sid}: {e})", file=sys.stderr)
-        return set(), []
+        return set(), [], [], []
+    ranked = lambda cat: sorted((r for r in d["rows"] if r.get("category") == cat), key=lambda r: r.get("rank", 99))
     stones = {r["name"] for r in d["rows"] if r.get("category") == "held_item"}
-    mv = sorted((r for r in d["rows"] if r.get("category") == "move"), key=lambda r: r.get("rank", 99))[:6]
-    return stones, [(r["name"], T["move_ja"].get(norm(r["name"]), r["name"])) for r in mv]      # only the ORDER is published, not the percentages
+    mv = ranked("move")[:6]
+    # only the ORDER is published, not the percentages
+    return (stones, [(r["name"], T["move_ja"].get(norm(r["name"]), r["name"])) for r in mv],
+            [r["name"] for r in ranked("ability")], [r["name"] for r in ranked("held_item")[:3]])
 
 
 # ---------------------------------------------------------------- moves
@@ -246,7 +255,9 @@ def main():
     refresh_tables()
     T = load_tables()
     known = set(json.load(open(SITE / "data" / "moves.json", encoding="utf-8"))["moves"])
-    unknown = set()
+    dex = json.load(open(SITE / "data" / "dex.json", encoding="utf-8"))
+    NJ = json.load(open(SRC / "names_ja.json", encoding="utf-8"))
+    unknown, unknown_dex = set(), set()
     rk = get(f"{API}/rankings?format=Singles&limit={N}")
     sd = showdown_megas()
     dsm = {tuple(x) for x in json.load(open(SRC / "dataset_megas.json", encoding="utf-8"))}
@@ -257,14 +268,15 @@ def main():
             missing.append(r["name"])
             continue
         ja = species_ja(T, r["name"])
-        stones, mv = usage(T, r["showdownId"])
+        stones, mv, abil, items = usage(T, r["showdownId"])
         moves = []
         for en_m, ja_m in mv:
             if ja_m not in known:
                 unknown.add(ja_m)
             moves.append(ja_m)
-        mons.append({"rank": r["position"], "name": ja, "en": r["name"], "types": T["types"][T["pid"][pid]], "base": T["base"][T["pid"][pid]], "mega": False, "moves": moves})
-        for x in megas_of(r["name"], ja, sd, stones, dsm):
+        mons.append({"rank": r["position"], "name": ja, "en": r["name"], "types": T["types"][T["pid"][pid]], "base": T["base"][T["pid"][pid]], "mega": False, "moves": moves,
+                     "abilities": [ja_name(NJ, "abilities", a) for a in abil], "items": [ja_name(NJ, "items", i) for i in items]})
+        for x in megas_of(r["name"], ja, sd, stones, dsm, NJ):
             x["moves"] = moves                                      # the API does not separate a Mega from its base form: the base form's moves are shown
             if not any(y["name"] == x["name"] for y in mons):      # e.g. Greninja and Greninja-Bond share one Mega
                 mons.append(x)
@@ -287,6 +299,11 @@ def main():
     (SITE / "data").mkdir(parents=True, exist_ok=True)
     (SITE / "data" / "speed.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     nopic = [m["name"] for m in mons if not m["img"]]
+    for m in mons:
+        for kind, key in (("abilities", "abilities"), ("items", "items")):
+            unknown_dex |= {n for n in m.get(key, []) if n not in dex[kind]}
+    if unknown_dex:
+        print(f"  !! abilities / items without a description in site/data/dex.json (the page shows them as 'not registered'): {sorted(unknown_dex)}", file=sys.stderr)
     if unknown:
         print(f"  !! moves without data in site/data/moves.json (the page shows them as 'not registered'): {sorted(unknown)}", file=sys.stderr)
     print(f"{len(mons)} Pokemon in {len(out_rows)} Speed groups; missing: {missing}; without picture: {nopic}")
