@@ -88,3 +88,5 @@ body:not(.wide) main{overflow:auto;display:block}
 #spcard .cat.phy{background:#e2692b}#spcard .cat.spc{background:#2f7be0}#spcard .cat.sta{background:#7a7a90}
 #spcard .ct{color:var(--muted)}
 #spcard .cdet p{margin:4px 0 0;color:var(--text)}
+
+.cdet .cunk{color:#8b8aa5;font-size:.85em}

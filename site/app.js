@@ -1,5 +1,5 @@
 "use strict";
-/* 早見表: Speed ranking (PC: histogram, slow on the left; phone: list) + type chart + hover/tap card (types and base stats). All data comes from data/speed.json (built once a day). */
+/* 早見表: Speed ranking (PC: histogram, slow on the left; phone: list) + type chart + hover/tap card (types and base stats). The ranking comes from data/speed.json (built once a day); the details of the moves from data/moves.json (made by hand when the game is updated). */
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const wide = () => matchMedia("(min-width: 900px)").matches;
@@ -62,10 +62,10 @@ function cardHtml(m) {
   return `<div class="cname">${esc(m.name)}</div><div class="cty">${m.types.map(t => typeIcon(t)).join("")}</div><table class="cgrid">${rows}</table><div class="cdet" hidden></div>`;
 }
 function detHtml(name) {
-  const v = D.moves[name]; if (!v) return "";
+  const v = D.moves[name]; if (!v) return `<p class="cunk">この技のデータは、まだ登録されていません。</p>`;
   const n = x => x == null ? "—" : x;
   return `<div class="cfacts"><span class="cat ${CAT_CLASS[v.cat] || ""}">${esc(v.cat)}</span><span class="ct">${v.contact ? "接触する" : "接触しない"}</span></div>` +
-    `<div class="cfacts"><span>威力 <b>${n(v.power)}</b></span><span>命中 <b>${n(v.acc)}</b></span><span>PP <b>${n(v.pp)}</b></span></div>` + (v.desc ? `<p>${v.game ? "<i>(ゲーム内の説明)</i> " : ""}${esc(v.desc)}</p>` : "");
+    `<div class="cfacts"><span>威力 <b>${n(v.power)}</b></span><span>命中 <b>${n(v.acc)}</b></span><span>PP <b>${n(v.pp)}</b></span></div>` + (v.desc ? `<p>${esc(v.desc)}</p>` : `<p class="cunk">この技の説明は、まだ登録されていません。</p>`);
 }
 function place(el) {
   const card = $("#spcard"), r = el.getBoundingClientRect(), cw = card.offsetWidth, ch = card.offsetHeight;
@@ -121,8 +121,9 @@ function render() {
 }
 let wasWide = null;
 addEventListener("resize", () => { if (wasWide !== wide()) { wasWide = wide(); render(); } else layout(); });
-fetch("data/speed.json", { cache: "no-cache" }).then(r => r.json()).then(d => {
-  D = d; D.flat = []; D.rows.forEach(r => r.mons.forEach(m => { m.idx = D.flat.length; D.flat.push(m); }));
+const load = u => fetch(u, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json(); });
+Promise.all([load("data/speed.json"), load("data/moves.json")]).then(([d, mv]) => {
+  D = d; D.moves = mv.moves; D.flat = []; D.rows.forEach(r => r.mons.forEach(m => { m.idx = D.flat.length; D.flat.push(m); }));
   $("#upd").textContent = `更新: ${d.updated}`;
   wasWide = wide(); render();
   $("#app").insertAdjacentHTML("beforeend", `<p class="credit">${esc(d.credit)} ・ 画像: <a href="https://github.com/PokeAPI/sprites" target="_blank" rel="noopener">PokeAPI</a> ・ メガシンカ後のデータ: <a href="https://pokemonshowdown.com/" target="_blank" rel="noopener">Pokémon Showdown</a></p>`);
