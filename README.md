@@ -36,7 +36,8 @@ Python 3.9 以上が必要です。追加のインストールは、要りませ
 
 - 使用率: [Pokémon Champions Battle Data](https://championsbattledata.com/) の API。**出典の表示を、消さないでください**(ページの下に入っています)。API の利用ルールは、キャッシュは可、データの丸ごとの複製・再配布は不可です。このサイトは、上位50匹の順位から作った表と、技の順位(使用率の数字は載せず、順番だけ)だけを載せています。メガシンカ後の姿は、APIが元のポケモンと分けていないので、元のポケモンの技を出しています。
 - 技の威力・命中・PP・分類: Pokémon Champions のコミュニティのデータ(2026年4月の時点の写し。`src/champions_moves.json`)に、公式アップデートの変更(`src/champions_patches.json`)を重ねています。**新しいアップデートで技の値が変わったときは、`src/champions_patches.json` に足してください**(足さない間は、古い値が出ます)。表に無い新しい技だけ、PokeAPI の値を使います。
-- 技の説明: PokeAPI の技の説明(日本語、ゲームの文章)。約1か月ごとに、自動で取り直します。接触の有無も、PokeAPI の値です(チャンピオンズでの変更は反映されません)。
+- 技の効果の説明: `src/move_effects_ja.json`(日本語)。チャンピオンズのデータセットの英語の効果と、チャンピオンズでの変更(例: ムーンフォースの特攻ダウン 30%→10%、アイアンヘッドのひるみ 30%→20%、フェイタルクロー 50%→30%)、2026-12-02の調整(いわなだれのひるみ 30%→20%)を元に、**手で書いたものです。公式の文章ではありません**。表に無い新しい技は、PokeAPI にあるゲーム内の説明が、「(ゲーム内の説明)」の印つきで出ます。ビルドのログ(Actions)に、「no Japanese effect text for the move …」と出たら、その技の効果を、このファイルに足してください。
+- 接触の有無: Pokémon Showdown の技のデータ(PokeAPI は、新しい技で間違いがあります)。
 - 名前・種族値・タイプ・相性・技の日本語名: [PokeAPI](https://github.com/PokeAPI/pokeapi) の表(`src/pokeapi/`)。
 - メガシンカ後の種族値・タイプ: [Pokémon Showdown](https://pokemonshowdown.com/) のデータ。
 - ポケモンとタイプの画像: [PokeAPI/sprites](https://github.com/PokeAPI/sprites)。

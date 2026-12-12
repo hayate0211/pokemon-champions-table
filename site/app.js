@@ -65,7 +65,7 @@ function detHtml(name) {
   const v = D.moves[name]; if (!v) return "";
   const n = x => x == null ? "—" : x;
   return `<div class="cfacts"><span class="cat ${CAT_CLASS[v.cat] || ""}">${esc(v.cat)}</span><span class="ct">${v.contact ? "接触する" : "接触しない"}</span></div>` +
-    `<div class="cfacts"><span>威力 <b>${n(v.power)}</b></span><span>命中 <b>${n(v.acc)}</b></span><span>PP <b>${n(v.pp)}</b></span></div>` + (v.desc ? `<p>${esc(v.desc)}</p>` : "");
+    `<div class="cfacts"><span>威力 <b>${n(v.power)}</b></span><span>命中 <b>${n(v.acc)}</b></span><span>PP <b>${n(v.pp)}</b></span></div>` + (v.desc ? `<p>${v.game ? "<i>(ゲーム内の説明)</i> " : ""}${esc(v.desc)}</p>` : "");
 }
 function place(el) {
   const card = $("#spcard"), r = el.getBoundingClientRect(), cw = card.offsetWidth, ch = card.offsetHeight;

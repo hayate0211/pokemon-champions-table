@@ -243,6 +243,12 @@ def load_move_sources(T):
         except Exception as e:                      # noqa: BLE001
             print(f"  (kept the committed move descriptions: {e})", file=sys.stderr)
     T["move_desc"] = desc["desc"]
+    T["effect_ja"] = {k: v for k, v in json.load(open(SRC / "move_effects_ja.json", encoding="utf-8")).items() if not k.startswith("_")}
+    try:                                            # contact flags: PokeAPI is wrong for several newer moves (Wave Crash, Dire Claw ...); Showdown's are right
+        T["sd_moves"] = get("https://play.pokemonshowdown.com/data/moves.json")
+    except Exception as e:                          # noqa: BLE001
+        print(f"  (no Showdown move flags, PokeAPI's contact flags are used: {e})", file=sys.stderr)
+        T["sd_moves"] = {}
 
 
 def move_info(T, en):
@@ -257,8 +263,13 @@ def move_info(T, en):
         power, acc, pp = (int(row[k]) if row[k] else None for k in ("power", "accuracy", "pp"))
     else:
         return None
-    return {"type": typ, "cat": CAT_JA.get(cat, cat), "power": power or None, "acc": acc or None, "pp": pp or None,
-            "contact": bool(mid and mid in T["contact"]), "desc": T["move_desc"].get(mid, "") if mid else ""}
+    sd = T["sd_moves"].get(norm(en))
+    contact = bool(sd.get("flags", {}).get("contact")) if sd else bool(mid and mid in T["contact"])
+    effect = T["effect_ja"].get(slug(en))
+    if not effect:
+        print(f"  (no Japanese effect text for the move {en}: the in-game text is shown)", file=sys.stderr)
+    return {"type": typ, "cat": CAT_JA.get(cat, cat), "power": power or None, "acc": acc or None, "pp": pp or None, "contact": contact,
+            "desc": effect or (T["move_desc"].get(mid, "") if mid else ""), "game": not effect}
 
 
 # ---------------------------------------------------------------- pictures
