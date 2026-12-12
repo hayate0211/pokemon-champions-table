@@ -80,6 +80,16 @@ function place() {
   const card = $("#spcard"), top = Math.round($(".top").getBoundingClientRect().bottom) + 8;
   card.style.top = top + "px";
   card.style.left = "auto"; card.style.right = wide() ? "12px" : "8px";
+  fitChart();
+}
+/* phone: the type chart panel (docked at the bottom right) takes all the height that is free under the card, up to the screen width.
+   It is worked out again whenever the card changes (another Pokemon, a move opened or closed, the card closed). Not on tablets and PCs: the CSS decides there. */
+function fitChart() {
+  const panel = document.querySelector(".tcpanel"); if (!panel) return;
+  if (!matchMedia("(max-width:599px)").matches) { panel.style.width = ""; return; }
+  const card = $("#spcard"), top = card.hidden ? Math.round($(".top").getBoundingClientRect().bottom) + 8 : Math.ceil(card.getBoundingClientRect().bottom);
+  const room = innerHeight - top - 8 /* gap */ - 6 /* bottom margin */ - 8 /* panel frame */;
+  panel.style.width = Math.max(190, Math.min(innerWidth - 16, room, 420)) + "px";
 }
 function showCard(el, pin) {
   const card = $("#spcard"), m = D.flat[+el.dataset.i];
@@ -88,7 +98,7 @@ function showCard(el, pin) {
   openMv = null; pinned = pin ? el : null;
   place(el);
 }
-function hideCard() { const c = $("#spcard"); c.hidden = true; c.classList.remove("pin"); pinned = null; openMv = null; }
+function hideCard() { const c = $("#spcard"); c.hidden = true; c.classList.remove("pin"); pinned = null; openMv = null; fitChart(); }
 const canHover = () => matchMedia("(hover: hover)").matches;
 document.addEventListener("mouseover", e => {
   if (!canHover() || pinned) return;
@@ -114,7 +124,7 @@ document.addEventListener("scroll", () => { if (!pinned) hideCard(); }, true);
 
 /* ---------- start ---------- */
 /* phone: the type chart is not on the page any more - a button fixed at the bottom right opens it as a panel docked at the bottom (a tap anywhere else / Esc closes it); the Pokemon card stays open at the same time */
-function sheet(open) { $("#tcsheet").hidden = !open; $("#tcbtn").hidden = open; }
+function sheet(open) { $("#tcsheet").hidden = !open; $("#tcbtn").hidden = open; fitChart(); }
 $("#tcbtn").addEventListener("click", e => { e.stopPropagation(); sheet($("#tcsheet").hidden); });
 $("#tcsheet").addEventListener("click", e => e.stopPropagation());                  // a tap inside the chart does not close anything
 function render() {
@@ -126,7 +136,7 @@ function render() {
   const row = $("#row"); if (row && row.scrollHeight > row.clientHeight) row.scrollTop = row.scrollHeight;
 }
 let wasWide = null;
-addEventListener("resize", () => { if (wasWide !== wide()) { wasWide = wide(); render(); } else layout(); });
+addEventListener("resize", () => { fitChart(); if (wasWide !== wide()) { wasWide = wide(); render(); } else layout(); });
 const load = u => fetch(u, { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error(`${u}: ${r.status}`); return r.json(); });
 Promise.all([load("data/speed.json"), load("data/moves.json"), load("data/dex.json")]).then(([d, mv, dex]) => {
   D = d; D.moves = mv.moves; D.dex = dex; D.flat = []; D.rows.forEach(r => r.mons.forEach(m => { m.idx = D.flat.length; D.flat.push(m); }));

@@ -137,4 +137,5 @@ body.wide #tcbtn,body.wide #tcsheet{display:none}
   /* iPhone Safari: 100vh is taller than what is really visible (the address bar), so dvh (the visible height) is used where it exists.
      The card reaches down to ~340px at most (longest move text open); the chart takes all the height left under it, up to the screen width. */
   .tcpanel{width:clamp(190px,min(calc(100vw - 16px),calc(100vh - 362px)),420px);width:clamp(190px,min(calc(100vw - 16px),calc(100dvh - 362px)),420px);padding:3px;border-radius:10px}
+  #tcsheet{padding-bottom:6px}
 }
