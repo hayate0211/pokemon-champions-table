@@ -323,7 +323,7 @@ def stamp_assets():
     import hashlib, re
     idx = SITE / "index.html"; html = idx.read_text(encoding="utf-8")
     for name in ("style.css", "app.js"):
-        h = hashlib.sha1((SITE / name).read_bytes()).hexdigest()[:8]
+        h = hashlib.sha1((SITE / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:8]
         html = re.sub(rf'{re.escape(name)}(\?v=\w+)?"', f'{name}?v={h}"', html)
     idx.write_text(html, encoding="utf-8")
 
