@@ -102,7 +102,6 @@ body:not(.wide) main{overflow:auto;display:block}
 #tcbtn[hidden]{display:none}
 #tcsheet{position:fixed;left:0;right:0;bottom:0;z-index:150;display:flex;justify-content:flex-end;padding:0 8px 8px;pointer-events:none}
 #tcsheet[hidden]{display:none}
-.tcpanel{pointer-events:auto;position:relative;width:min(310px,100%);background:var(--bg);border:2px solid var(--accent);border-radius:12px;padding:6px;box-shadow:0 10px 32px rgba(30,27,75,.45)}
-#tcclose{position:absolute;right:3px;top:-11px;z-index:2;width:22px;height:22px;border:0;border-radius:50%;background:var(--accent);color:#fff;font-size:14px;line-height:1;cursor:pointer;opacity:.9}
+.tcpanel{pointer-events:auto;position:relative;width:min(372px,100%);background:var(--bg);border:2px solid var(--accent);border-radius:12px;padding:6px;box-shadow:0 10px 32px rgba(30,27,75,.45)}
 #tcbody .tcwrap{cursor:default}
 body.wide #tcbtn,body.wide #tcsheet{display:none}

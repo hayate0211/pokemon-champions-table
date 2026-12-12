@@ -107,16 +107,16 @@ $("#spcard").addEventListener("click", e => {
 document.addEventListener("click", e => {
   const ch = e.target.closest?.("#tchart"); if (ch) ch.classList.toggle("fade");
   const el = ch ? null : e.target.closest?.(".spmon2, .spmon");
-  if (el) showCard(el, true); else hideCard();                                      // a tap anywhere else (outside the card) closes it
+  if (el) showCard(el, true); else { hideCard(); sheet(false); }                    // a tap anywhere else (outside the card and the type chart) closes both
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") { hideCard(); sheet(false); } });
 document.addEventListener("scroll", () => { if (!pinned) hideCard(); }, true);
 
 /* ---------- start ---------- */
-/* phone: the type chart is not on the page any more - a button fixed at the bottom right opens it as a panel docked at the bottom (× / Esc / the button closes it); the Pokemon card stays open at the same time */
+/* phone: the type chart is not on the page any more - a button fixed at the bottom right opens it as a panel docked at the bottom (a tap anywhere else / Esc closes it); the Pokemon card stays open at the same time */
 function sheet(open) { $("#tcsheet").hidden = !open; $("#tcbtn").hidden = open; }
 $("#tcbtn").addEventListener("click", e => { e.stopPropagation(); sheet($("#tcsheet").hidden); });
-$("#tcsheet").addEventListener("click", e => { e.stopPropagation(); if (e.target.id === "tcclose") sheet(false); });
+$("#tcsheet").addEventListener("click", e => e.stopPropagation());                  // a tap inside the chart does not close anything
 function render() {
   hideCard(); sheet(false);
   $("#tcbody").innerHTML = wide() ? "" : chartHtml().replace('id="tchart"', "");
