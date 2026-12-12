@@ -317,5 +317,17 @@ def main():
     print(f"{len(mons)} Pokemon in {len(out_rows)} Speed groups; missing: {missing}; without picture: {nopic}")
 
 
+def stamp_assets():
+    """GitHub Pages lets browsers keep a file for 10 minutes (max-age=600), so a phone can keep showing an old app.js after a push.
+    Put a mark made from the file's content into the links (app.js?v=...): when the file changes, the link changes, and the browser fetches it again."""
+    import hashlib, re
+    idx = SITE / "index.html"; html = idx.read_text(encoding="utf-8")
+    for name in ("style.css", "app.js"):
+        h = hashlib.sha1((SITE / name).read_bytes()).hexdigest()[:8]
+        html = re.sub(rf'{re.escape(name)}(\?v=\w+)?"', f'{name}?v={h}"', html)
+    idx.write_text(html, encoding="utf-8")
+
+
 if __name__ == "__main__":
     main()
+    stamp_assets()
