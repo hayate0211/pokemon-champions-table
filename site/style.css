@@ -32,6 +32,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 14px 8p
 
 /* ----- hover / tap card ----- */
 #spcard{position:fixed;z-index:50;width:max-content;max-width:calc(100vw - 16px);background:var(--panel);color:var(--text);border:2px solid var(--accent);border-radius:14px;padding:9px 12px;box-shadow:0 10px 32px rgba(30,27,75,.4);pointer-events:none}
+#spcard.pin{pointer-events:auto;box-shadow:0 12px 36px rgba(30,27,75,.5)}
 #spcard[hidden]{display:none}
 #spcard .cname{font-weight:800;font-size:14px;text-align:center;margin-bottom:5px}
 #spcard .cty{display:flex;gap:6px;justify-content:center;margin-bottom:6px}
@@ -72,11 +73,18 @@ body:not(.wide) main{overflow:auto;display:block}
 .spmon .ico{width:34px;height:34px}
 
 @media (max-width:899px){.top .sub{display:none}.top{padding:10px 14px}}
-
-#spcard .ccols{display:flex;gap:14px;align-items:flex-start}
-#spcard .cst{width:178px;flex:none}
-#spcard .cmv{flex:none}
-#spcard .cmh{font-size:11px;color:var(--muted);margin-bottom:2px;white-space:nowrap}
-#spcard .cmv table{width:auto}
-#spcard .cmv th{width:14px;font-weight:800;color:var(--accent)}
-#spcard .cmv td{text-align:left;font-weight:700;font-size:13px;white-space:nowrap;padding:2px 0 2px 4px;width:auto}
+#spcard .cgrid{border-collapse:collapse}
+#spcard .cgrid tr{height:26px}
+#spcard .cgrid td.mv{padding-left:16px;text-align:left;font-weight:700;font-size:13px;white-space:nowrap;width:auto;cursor:pointer;border-radius:6px}
+#spcard .cgrid td.mv .ty{width:18px;height:18px;display:inline-block;vertical-align:middle;margin-right:5px}
+#spcard .cgrid td.mv span{vertical-align:middle}
+#spcard .cgrid td.mv.on{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+#spcard .cgrid td:nth-child(2){width:30px}
+#spcard .cgrid td.bar{width:60px}
+#spcard .cdet{width:0;min-width:100%;margin-top:6px;padding-top:6px;border-top:1px solid var(--line);font-size:12px;line-height:1.5}
+#spcard .cfacts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:3px}
+#spcard .cfacts b{font-size:14px}
+#spcard .cat{color:#fff;font-weight:800;border-radius:6px;padding:1px 8px}
+#spcard .cat.phy{background:#e2692b}#spcard .cat.spc{background:#2f7be0}#spcard .cat.sta{background:#7a7a90}
+#spcard .ct{color:var(--muted)}
+#spcard .cdet p{margin:4px 0 0;color:var(--text)}

@@ -48,19 +48,27 @@ function layout() {
   const ch = $("#tchart"); if (ch) ch.style.width = Math.min(H - 8, 580) + "px";
 }
 
-/* ---------- hover / tap card: the types (icons only) and the six base stats ---------- */
+/* ---------- card: types, the six base stats, and the six most used moves in the same rows (tap a move for its details) ----------
+   PC: hovering a Pokemon previews the card; a click (or a tap on a phone) pins it. A pinned card stays until you tap outside it; taps inside it never close it. */
+const CAT_CLASS = { "物理": "phy", "特殊": "spc", "変化": "sta" };
+let pinned = null, openMv = null;
 function cardHtml(m) {
   const N = ["HP", "こうげき", "ぼうぎょ", "とくこう", "とくぼう", "すばやさ"], K = ["hp", "atk", "def", "spa", "spd", "spe"];
-  const stats = K.map((k, i) => `<tr><th>${N[i]}</th><td>${m.base[k]}</td><td class="bar"><i style="width:${Math.min(100, m.base[k] / 200 * 100)}%"></i></td></tr>`).join("");
-  const moves = (m.moves || []).map((x, i) => `<tr><th>${i + 1}</th><td>${esc(x)}</td></tr>`).join("");
-  return `<div class="cname">${esc(m.name)}</div><div class="cty">${m.types.map(t => typeIcon(t)).join("")}</div>` +
-    `<div class="ccols"><table class="cst">${stats}</table>` + (moves ? `<div class="cmv"><div class="cmh">よく使う技${m.mega ? "(元のポケモン)" : ""}</div><table>${moves}</table></div>` : "") + `</div>`;
+  const rows = K.map((k, i) => {
+    const name = (m.moves || [])[i], mv = name && D.moves[name];
+    const cell = name ? `<td class="mv" data-mv="${esc(name)}">${mv ? typeIcon(mv.type) : ""}<span>${esc(name)}</span></td>` : `<td></td>`;
+    return `<tr><th>${N[i]}</th><td>${m.base[k]}</td><td class="bar"><i style="width:${Math.min(100, m.base[k] / 200 * 100)}%"></i></td>${cell}</tr>`;
+  }).join("");
+  return `<div class="cname">${esc(m.name)}</div><div class="cty">${m.types.map(t => typeIcon(t)).join("")}</div><table class="cgrid">${rows}</table><div class="cdet" hidden></div>`;
 }
-function showCard(el) {
-  const card = $("#spcard"), m = D.flat[+el.dataset.i];
-  if (!m) return;
-  card.innerHTML = cardHtml(m); card.hidden = false;
-  const r = el.getBoundingClientRect(), cw = card.offsetWidth, ch = card.offsetHeight;
+function detHtml(name) {
+  const v = D.moves[name]; if (!v) return "";
+  const n = x => x == null ? "—" : x;
+  return `<div class="cfacts"><span class="cat ${CAT_CLASS[v.cat] || ""}">${esc(v.cat)}</span><span class="ct">${v.contact ? "接触する" : "接触しない"}</span></div>` +
+    `<div class="cfacts"><span>威力 <b>${n(v.power)}</b></span><span>命中 <b>${n(v.acc)}</b></span><span>PP <b>${n(v.pp)}</b></span></div>` + (v.desc ? `<p>${esc(v.desc)}</p>` : "");
+}
+function place(el) {
+  const card = $("#spcard"), r = el.getBoundingClientRect(), cw = card.offsetWidth, ch = card.offsetHeight;
   let x, y;
   if (cw > innerWidth - r.width - 28) {                                           // narrow screen: below the tile (above it when there is no room), never on top of it
     x = r.left + r.width / 2 - cw / 2;
@@ -72,21 +80,40 @@ function showCard(el) {
   x = Math.max(8, Math.min(innerWidth - cw - 8, x)); y = Math.max(8, Math.min(innerHeight - ch - 8, y));
   card.style.left = x + "px"; card.style.top = y + "px";
 }
-const hideCard = () => { $("#spcard").hidden = true; };
+function showCard(el, pin) {
+  const card = $("#spcard"), m = D.flat[+el.dataset.i];
+  if (!m) return;
+  card.innerHTML = cardHtml(m); card.classList.toggle("pin", !!pin); card.hidden = false;
+  openMv = null; pinned = pin ? el : null;
+  place(el);
+}
+function hideCard() { const c = $("#spcard"); c.hidden = true; c.classList.remove("pin"); pinned = null; openMv = null; }
+const canHover = () => matchMedia("(hover: hover)").matches;
 document.addEventListener("mouseover", e => {
-  if (!matchMedia("(hover: hover)").matches) return;
+  if (!canHover() || pinned) return;
   const el = e.target.closest?.(".spmon2, .spmon");
-  if (el) showCard(el); else hideCard();
+  if (el) showCard(el, false); else hideCard();
+});
+$("#spcard").addEventListener("click", e => {
+  e.stopPropagation();                                                             // a tap inside the card never closes it
+  const c = e.target.closest(".mv"), card = $("#spcard"); if (!c || !pinned) return;
+  const det = card.querySelector(".cdet"), name = c.dataset.mv;
+  card.querySelectorAll(".mv.on").forEach(x => x.classList.remove("on"));
+  if (openMv === name) { openMv = null; det.hidden = true; }
+  else { openMv = name; c.classList.add("on"); det.innerHTML = detHtml(name); det.hidden = false; }
+  place(pinned);
 });
 document.addEventListener("click", e => {
-  const ch = e.target.closest?.("#tchart"); if (ch) { ch.classList.toggle("fade"); return; }
-  if (matchMedia("(hover: hover)").matches) return;                                 // touch: a tap shows the card, a tap elsewhere hides it
-  const el = e.target.closest?.(".spmon2, .spmon"); if (el) showCard(el); else hideCard();
+  const ch = e.target.closest?.("#tchart"); if (ch) ch.classList.toggle("fade");
+  const el = ch ? null : e.target.closest?.(".spmon2, .spmon");
+  if (el) showCard(el, true); else hideCard();                                      // a tap anywhere else (outside the card) closes it
 });
-document.addEventListener("scroll", hideCard, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape") hideCard(); });
+document.addEventListener("scroll", () => { if (!pinned) hideCard(); }, true);
 
 /* ---------- start ---------- */
 function render() {
+  hideCard();
   $("#app").innerHTML = wide() ? graphHtml() : listHtml();
   document.body.classList.toggle("wide", wide());
   layout();

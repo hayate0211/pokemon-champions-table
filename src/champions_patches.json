@@ -1,0 +1,15 @@
+{
+ "_note": "公式アップデートで変わった値を、基準データ(champions_moves.json、2026-04-16のスナップショット)の上に重ねる。calc.py が自動で適用する。出典: Pokémon公式のアップデート告知(Ver.1.3.0、2026-12-02)を、Miketendo64・Game8が転載したもの。",
+ "patches": [
+  {
+   "date": "2026-12-02", "version": "1.3.0", "regulation": "M-D",
+   "moves": {
+    "screech": {"accuracy": 100, "note": "2026-12-02の調整: 命中 85→100"},
+    "rock-slide": {"accuracy": 95, "note": "2026-12-02の調整: 命中 90→95、ひるみ率 30%→20%"},
+    "steel-wing": {"accuracy": 100, "note": "2026-12-02の調整: 命中 90→100"},
+    "metal-sound": {"accuracy": 100, "note": "2026-12-02の調整: 命中 85→100"},
+    "frost-breath": {"accuracy": 100, "note": "2026-12-02の調整: 命中 90→100"}
+   }
+  }
+ ]
+}

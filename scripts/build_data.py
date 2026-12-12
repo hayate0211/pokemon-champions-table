@@ -59,7 +59,7 @@ def get(url, binary=False, retries=3):
 # ---------------------------------------------------------------- PokeAPI tables
 def refresh_tables():
     """newer tables from GitHub when reachable (new Pokemon appear there); otherwise the committed copies are used"""
-    for name in ("pokemon", "pokemon_stats", "pokemon_types", "types", "type_efficacy", "pokemon_species_names", "move_names"):
+    for name in ("pokemon", "pokemon_stats", "pokemon_types", "types", "type_efficacy", "pokemon_species_names", "move_names", "moves", "move_flag_map"):
         try:
             b = get(CSV_URL.format(name), binary=True)
             if len(b) > 1000:
@@ -99,6 +99,9 @@ def load_tables():
     for r in rows("move_names"):
         mv.setdefault(r["move_id"], {})[r["local_language_id"]] = r["name"]
     T["move_ja"] = {norm(v["9"]): v["1"] for v in mv.values() if "9" in v and "1" in v}      # English move name -> Japanese
+    T["move_id"] = {norm(v["9"]): mid for mid, v in mv.items() if "9" in v}                   # English move name -> PokeAPI move id
+    T["moves"] = {r["id"]: r for r in rows("moves")}
+    T["contact"] = {r["move_id"] for r in rows("move_flag_map") if r["move_flag_id"] == "1"}   # flag 1 = makes contact
     return T
 
 
@@ -201,7 +204,61 @@ def usage(T, sid):
         return set(), []
     stones = {r["name"] for r in d["rows"] if r.get("category") == "held_item"}
     mv = sorted((r for r in d["rows"] if r.get("category") == "move"), key=lambda r: r.get("rank", 99))[:6]
-    return stones, [T["move_ja"].get(norm(r["name"]), r["name"]) for r in mv]      # only the ORDER is published, not the percentages
+    return stones, [(r["name"], T["move_ja"].get(norm(r["name"]), r["name"])) for r in mv]      # only the ORDER is published, not the percentages
+
+
+# ---------------------------------------------------------------- moves (details shown when a move is tapped)
+CAT_JA = {"physical": "物理", "special": "特殊", "status": "変化"}
+DAMAGE_CLASS = {"1": "status", "2": "physical", "3": "special"}
+
+
+def load_move_sources(T):
+    """Champions values (community dataset snapshot + the official patches on top of it); PokeAPI values for what the dataset does not have"""
+    ch = {slug(x["name"]): x for x in json.load(open(SRC / "champions_moves.json", encoding="utf-8"))}
+    try:
+        for pt in json.load(open(SRC / "champions_patches.json", encoding="utf-8")).get("patches", []):
+            for mid, upd in pt.get("moves", {}).items():
+                if mid in ch:
+                    for k in ("power", "accuracy", "pp"):
+                        if k in upd:
+                            ch[mid][k] = upd[k]
+    except Exception as e:                          # noqa: BLE001
+        print(f"  (patches not applied: {e})", file=sys.stderr)
+    T["ch_moves"] = ch
+    f = SRC / "move_desc.json"
+    desc = json.load(open(f, encoding="utf-8")) if f.exists() else {"fetched": "2000-01-01", "desc": {}}
+    if time.time() - time.mktime(time.strptime(desc.get("fetched", "2000-01-01"), "%Y-%m-%d")) > 30 * 86400:      # refresh the descriptions about once a month
+        try:
+            raw = get("https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/move_flavor_text.csv", binary=True).decode("utf-8")
+            best = {}
+            for r in csv.DictReader(raw.splitlines()):
+                if r["language_id"] not in ("1", "11"):
+                    continue
+                key = (int(r["version_group_id"]), 1 if r["language_id"] == "11" else 0)        # newest game first; the kanji text is preferred
+                if r["move_id"] not in best or key > best[r["move_id"]][0]:
+                    best[r["move_id"]] = (key, r["flavor_text"])
+            if len(best) > 500:
+                desc = {"fetched": time.strftime("%Y-%m-%d"), "desc": {m: v[1].replace("\n", "").replace("\f", "") for m, v in best.items()}}
+                f.write_text(json.dumps(desc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        except Exception as e:                      # noqa: BLE001
+            print(f"  (kept the committed move descriptions: {e})", file=sys.stderr)
+    T["move_desc"] = desc["desc"]
+
+
+def move_info(T, en):
+    """type, class, power, accuracy, PP, contact and the description of one move (English name from the API)"""
+    mid = T["move_id"].get(norm(en))
+    row = T["moves"].get(mid) if mid else None
+    c = T["ch_moves"].get(slug(en))
+    if c:
+        typ, cat, power, acc, pp = c["type"], c["category"].lower(), c.get("power"), c.get("accuracy"), c.get("pp")
+    elif row:
+        typ, cat = T["tid"].get(int(row["type_id"])), DAMAGE_CLASS.get(row["damage_class_id"], "status")
+        power, acc, pp = (int(row[k]) if row[k] else None for k in ("power", "accuracy", "pp"))
+    else:
+        return None
+    return {"type": typ, "cat": CAT_JA.get(cat, cat), "power": power or None, "acc": acc or None, "pp": pp or None,
+            "contact": bool(mid and mid in T["contact"]), "desc": T["move_desc"].get(mid, "") if mid else ""}
 
 
 # ---------------------------------------------------------------- pictures
@@ -233,9 +290,13 @@ def picture(T, name):
 
 
 # ---------------------------------------------------------------- main
+MOVES = {}
+
+
 def main():
     refresh_tables()
     T = load_tables()
+    load_move_sources(T)
     rk = get(f"{API}/rankings?format=Singles&limit={N}")
     sd = showdown_megas()
     dsm = {tuple(x) for x in json.load(open(SRC / "dataset_megas.json", encoding="utf-8"))}
@@ -246,7 +307,16 @@ def main():
             missing.append(r["name"])
             continue
         ja = species_ja(T, r["name"])
-        stones, moves = usage(T, r["showdownId"])
+        stones, mv = usage(T, r["showdownId"])
+        moves = []
+        for en_m, ja_m in mv:
+            if ja_m not in MOVES:
+                info = move_info(T, en_m)
+                if info:
+                    MOVES[ja_m] = info
+                else:
+                    print(f"  (no details for the move {en_m})", file=sys.stderr)
+            moves.append(ja_m)
         mons.append({"rank": r["position"], "name": ja, "en": r["name"], "types": T["types"][T["pid"][pid]], "base": T["base"][T["pid"][pid]], "mega": False, "moves": moves})
         for x in megas_of(r["name"], ja, sd, stones, dsm):
             x["moves"] = moves                                      # the API does not separate a Mega from its base form: the base form's moves are shown
@@ -265,7 +335,7 @@ def main():
     chart = [[T["eff"].get((a, d), 1) for d in TYPE_ORDER] for a in TYPE_ORDER]
     data = {"updated": time.strftime("%Y-%m-%d", time.gmtime()), "season": rk.get("season"), "n": len(mons), "missing": missing,
             "credit": "Battle data provided by Pokémon Champions Battle Data (https://championsbattledata.com/)",
-            "types": [{"id": t, "ja": TYPE_JA[t]} for t in TYPE_ORDER], "chart": chart, "rows": out_rows}
+            "types": [{"id": t, "ja": TYPE_JA[t]} for t in TYPE_ORDER], "chart": chart, "moves": MOVES, "rows": out_rows}
     if len(mons) < 40:
         sys.exit("too few Pokemon - refusing to publish a broken table")      # the workflow stops here and the old site stays
     (SITE / "data").mkdir(parents=True, exist_ok=True)
