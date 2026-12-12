@@ -51,17 +51,25 @@ function layout() {
 /* ---------- hover / tap card: the types (icons only) and the six base stats ---------- */
 function cardHtml(m) {
   const N = ["HP", "こうげき", "ぼうぎょ", "とくこう", "とくぼう", "すばやさ"], K = ["hp", "atk", "def", "spa", "spd", "spe"];
-  return `<div class="cname">${esc(m.name)}</div><div class="cty">${m.types.map(t => typeIcon(t)).join("")}</div><table>` +
-    K.map((k, i) => `<tr><th>${N[i]}</th><td>${m.base[k]}</td><td class="bar"><i style="width:${Math.min(100, m.base[k] / 200 * 100)}%"></i></td></tr>`).join("") + `</table>`;
+  const stats = K.map((k, i) => `<tr><th>${N[i]}</th><td>${m.base[k]}</td><td class="bar"><i style="width:${Math.min(100, m.base[k] / 200 * 100)}%"></i></td></tr>`).join("");
+  const moves = (m.moves || []).map((x, i) => `<tr><th>${i + 1}</th><td>${esc(x)}</td></tr>`).join("");
+  return `<div class="cname">${esc(m.name)}</div><div class="cty">${m.types.map(t => typeIcon(t)).join("")}</div>` +
+    `<div class="ccols"><table class="cst">${stats}</table>` + (moves ? `<div class="cmv"><div class="cmh">よく使う技${m.mega ? "(元のポケモン)" : ""}</div><table>${moves}</table></div>` : "") + `</div>`;
 }
 function showCard(el) {
   const card = $("#spcard"), m = D.flat[+el.dataset.i];
   if (!m) return;
   card.innerHTML = cardHtml(m); card.hidden = false;
   const r = el.getBoundingClientRect(), cw = card.offsetWidth, ch = card.offsetHeight;
-  let x = r.right + 10; if (x + cw > innerWidth - 8) x = r.left - cw - 10;
-  x = Math.max(8, Math.min(innerWidth - cw - 8, x));
-  let y = r.top + r.height / 2 - ch / 2; y = Math.max(8, Math.min(innerHeight - ch - 8, y));
+  let x, y;
+  if (cw > innerWidth - r.width - 28) {                                           // narrow screen: below the tile (above it when there is no room), never on top of it
+    x = r.left + r.width / 2 - cw / 2;
+    y = r.bottom + 8; if (y + ch > innerHeight - 8) y = r.top - ch - 8;
+  } else {
+    x = r.right + 10; if (x + cw > innerWidth - 8) x = r.left - cw - 10;
+    y = r.top + r.height / 2 - ch / 2;
+  }
+  x = Math.max(8, Math.min(innerWidth - cw - 8, x)); y = Math.max(8, Math.min(innerHeight - ch - 8, y));
   card.style.left = x + "px"; card.style.top = y + "px";
 }
 const hideCard = () => { $("#spcard").hidden = true; };

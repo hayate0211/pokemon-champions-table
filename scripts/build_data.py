@@ -59,7 +59,7 @@ def get(url, binary=False, retries=3):
 # ---------------------------------------------------------------- PokeAPI tables
 def refresh_tables():
     """newer tables from GitHub when reachable (new Pokemon appear there); otherwise the committed copies are used"""
-    for name in ("pokemon", "pokemon_stats", "pokemon_types", "types", "type_efficacy", "pokemon_species_names"):
+    for name in ("pokemon", "pokemon_stats", "pokemon_types", "types", "type_efficacy", "pokemon_species_names", "move_names"):
         try:
             b = get(CSV_URL.format(name), binary=True)
             if len(b) > 1000:
@@ -95,6 +95,10 @@ def load_tables():
             en[int(r["pokemon_species_id"])] = r["name"]
     T["ja2sp"], T["en"] = ja, en
     T["en2ja"] = {re.sub(r"[^a-z0-9]", "", en[sp].lower()): j for j, sp in ja.items() if sp in en}
+    mv = {}
+    for r in rows("move_names"):
+        mv.setdefault(r["move_id"], {})[r["local_language_id"]] = r["name"]
+    T["move_ja"] = {norm(v["9"]): v["1"] for v in mv.values() if "9" in v and "1" in v}      # English move name -> Japanese
     return T
 
 
@@ -188,13 +192,16 @@ def megas_of(base_en, base_ja, sd, used, dsm):
     return out
 
 
-def used_stones(sid):
+def usage(T, sid):
+    """(mega stones that are used, the 6 most used moves in Japanese) of one species - from the one request we make per species anyway"""
     try:
         d = get(f"{API}/battle/Singles/{sid}")
-        return {r["name"] for r in d["rows"] if r.get("category") == "held_item"}
     except Exception as e:                          # noqa: BLE001
-        print(f"  (no item data for {sid}: {e})", file=sys.stderr)
-        return set()
+        print(f"  (no usage data for {sid}: {e})", file=sys.stderr)
+        return set(), []
+    stones = {r["name"] for r in d["rows"] if r.get("category") == "held_item"}
+    mv = sorted((r for r in d["rows"] if r.get("category") == "move"), key=lambda r: r.get("rank", 99))[:6]
+    return stones, [T["move_ja"].get(norm(r["name"]), r["name"]) for r in mv]      # only the ORDER is published, not the percentages
 
 
 # ---------------------------------------------------------------- pictures
@@ -239,8 +246,10 @@ def main():
             missing.append(r["name"])
             continue
         ja = species_ja(T, r["name"])
-        mons.append({"rank": r["position"], "name": ja, "en": r["name"], "types": T["types"][T["pid"][pid]], "base": T["base"][T["pid"][pid]], "mega": False})
-        for x in megas_of(r["name"], ja, sd, used_stones(r["showdownId"]), dsm):
+        stones, moves = usage(T, r["showdownId"])
+        mons.append({"rank": r["position"], "name": ja, "en": r["name"], "types": T["types"][T["pid"][pid]], "base": T["base"][T["pid"][pid]], "mega": False, "moves": moves})
+        for x in megas_of(r["name"], ja, sd, stones, dsm):
+            x["moves"] = moves                                      # the API does not separate a Mega from its base form: the base form's moves are shown
             if not any(y["name"] == x["name"] for y in mons):      # e.g. Greninja and Greninja-Bond share one Mega
                 mons.append(x)
         time.sleep(0.15)
