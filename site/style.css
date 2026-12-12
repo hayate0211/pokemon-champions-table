@@ -109,32 +109,32 @@ body.wide #tcbtn,body.wide #tcsheet{display:none}
 /* ===== phone only (screen width up to 599px): smaller type and tighter spacing so the card and the type chart both fit on the screen.
    Tablets (600px and wider) keep the layout above, unchanged. ===== */
 @media (max-width:599px){
-  #spcard{z-index:160;width:min(292px,calc(100vw - 16px));max-height:calc(100vh - 62px);max-height:calc(100dvh - 62px);padding:5px 8px;border-radius:12px;border-width:2px}
-  #spcard .cname{font-size:13px;margin-bottom:2px}
-  #spcard .cty{margin-bottom:3px;gap:4px}
-  #spcard .cty .ty{width:22px;height:22px}
-  #spcard th{font-size:11px;padding:1px 0}
-  #spcard td{font-size:12px;padding:1px 0 1px 4px;width:24px}
-  #spcard .cgrid tr{height:20px}
-  #spcard .cgrid td:nth-child(2){width:24px}
-  #spcard td.bar,#spcard .cgrid td.bar{width:34px}
-  #spcard td.bar i{height:5px}
-  #spcard .cgrid td.mv{padding-left:8px;font-size:11.5px}
-  #spcard .cgrid td.mv .ty{width:15px;height:15px;margin-right:3px}
-  .cchips{margin-top:4px}
-  .cchips .lab{font-size:10.5px;margin-bottom:2px}
-  .cchips .crow{gap:3px}
-  .chip{font-size:10.5px;padding:1px 6px 1px 4px;gap:3px}
-  .chip .iti{width:15px;height:15px}
-  #spcard .cdet{margin-top:4px;padding-top:4px;font-size:11px;line-height:1.4}
-  #spcard .cfacts{gap:8px;margin-bottom:1px}
-  #spcard .cfacts b{font-size:12px}
-  #spcard .cat{padding:0 6px}
-  #spcard .cdet p{margin-top:2px}
+  #spcard{z-index:160;width:min(292px,calc(100vw - 16px));max-height:calc(100vh - 62px);max-height:calc(100dvh - 62px);padding:3px 7px;border-radius:11px;border-width:2px}
+  #spcard .cname{font-size:12px;margin-bottom:1px}
+  #spcard .cty{margin-bottom:2px;gap:3px}
+  #spcard .cty .ty{width:17px;height:17px}
+  #spcard th{font-size:10px;padding:0}
+  #spcard td{font-size:11px;padding:0 0 0 3px;width:22px}
+  #spcard .cgrid tr{height:17px}
+  #spcard .cgrid td:nth-child(2){width:22px}
+  #spcard td.bar,#spcard .cgrid td.bar{width:30px}
+  #spcard td.bar i{height:4px}
+  #spcard .cgrid td.mv{padding-left:6px;font-size:10.5px}
+  #spcard .cgrid td.mv .ty{width:13px;height:13px;margin-right:2px}
+  .cchips{margin-top:2px}
+  .cchips .lab{font-size:9.5px;margin-bottom:1px}
+  .cchips .crow{gap:2px}
+  .chip{font-size:9.5px;padding:0 5px 0 3px;gap:2px}
+  .chip .iti{width:13px;height:13px}
+  #spcard .cdet{margin-top:3px;padding-top:3px;font-size:10px;line-height:1.35}
+  #spcard .cfacts{gap:6px;margin-bottom:0}
+  #spcard .cfacts b{font-size:11px}
+  #spcard .cat{padding:0 5px}
+  #spcard .cdet p{margin-top:1px}
   #tcbtn{right:10px;bottom:12px;padding:8px 13px;font-size:12px}
   #tcsheet{padding:0 8px 8px}
   /* the chart gets the height the card leaves free, so the two do not cover each other */
   /* iPhone Safari: 100vh is taller than what is really visible (the address bar), so dvh (the visible height) is used where it exists.
-     The card needs up to ~425px from the top (longest move text open); the chart is only as big as what is left under it, at most 300px. */
-  .tcpanel{width:clamp(190px,min(calc(100vw - 16px),calc(100vh - 445px)),300px);width:clamp(190px,min(calc(100vw - 16px),calc(100dvh - 445px)),300px);padding:3px;border-radius:10px}
+     The card reaches down to ~340px at most (longest move text open); the chart takes all the height left under it, up to the screen width. */
+  .tcpanel{width:clamp(190px,min(calc(100vw - 16px),calc(100vh - 362px)),420px);width:clamp(190px,min(calc(100vw - 16px),calc(100dvh - 362px)),420px);padding:3px;border-radius:10px}
 }
