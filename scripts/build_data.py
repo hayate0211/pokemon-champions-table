@@ -29,6 +29,7 @@ N = 50
 UA = {"User-Agent": "speedchart-site/1.0 (daily static build)"}
 CSV_URL = "https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/{}.csv"
 SPRITE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{}.png"
+ITEM_SPRITE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/{}.png"
 TYPE_SPRITE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/types/generation-ix/scarlet-violet/small/{}.png"
 
 TYPE_ORDER = ["normal", "fire", "water", "electric", "grass", "ice", "fighting", "poison", "ground", "flying", "psychic", "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy"]
@@ -191,7 +192,7 @@ def megas_of(base_en, base_ja, sd, used, dsm, NJ):
         spe = x["stats"]["spe"]
         if (x["stone"] in used or (key, letter) in dsm) and (letter, spe) not in seen:
             seen.add((letter, spe))
-            out.append({"rank": 0, "name": "メガ" + re.sub(r"\(.*\)", "", base_ja) + letter, "en": x["name"], "types": x["types"], "base": x["stats"], "mega": True,
+            out.append({"rank": 0, "name": "メガ" + re.sub(r"\(.*\)", "", base_ja) + letter, "en": x["name"], "types": x["types"], "base": x["stats"], "mega": True, "items_en": [x["stone"]],
                         "abilities": [ja_name(NJ, "abilities", x["ability"])] if x["ability"] else [], "items": [ja_name(NJ, "items", x["stone"])]})
     return out
 
@@ -257,7 +258,7 @@ def main():
     known = set(json.load(open(SITE / "data" / "moves.json", encoding="utf-8"))["moves"])
     dex = json.load(open(SITE / "data" / "dex.json", encoding="utf-8"))
     NJ = json.load(open(SRC / "names_ja.json", encoding="utf-8"))
-    unknown, unknown_dex = set(), set()
+    unknown, unknown_dex, item_en = set(), set(), {}
     rk = get(f"{API}/rankings?format=Singles&limit={N}")
     sd = showdown_megas()
     dsm = {tuple(x) for x in json.load(open(SRC / "dataset_megas.json", encoding="utf-8"))}
@@ -276,8 +277,10 @@ def main():
             moves.append(ja_m)
         mons.append({"rank": r["position"], "name": ja, "en": r["name"], "types": T["types"][T["pid"][pid]], "base": T["base"][T["pid"][pid]], "mega": False, "moves": moves,
                      "abilities": [ja_name(NJ, "abilities", a) for a in abil], "items": [ja_name(NJ, "items", i) for i in items]})
+        item_en.update({ja_name(NJ, "items", i): i for i in items})
         for x in megas_of(r["name"], ja, sd, stones, dsm, NJ):
             x["moves"] = moves                                      # the API does not separate a Mega from its base form: the base form's moves are shown
+            item_en.update({ja_name(NJ, "items", i): i for i in x.get("items_en", [])})
             if not any(y["name"] == x["name"] for y in mons):      # e.g. Greninja and Greninja-Bond share one Mega
                 mons.append(x)
         time.sleep(0.15)
@@ -287,13 +290,18 @@ def main():
     groups = {}
     for m in mons:
         groups.setdefault(m["spe"], []).append(m)
-    out_rows = [{"spe": s, "mons": [{k: v for k, v in m.items() if k != "spe"} for m in sorted(g, key=lambda x: x["rank"])]} for s, g in sorted(groups.items(), reverse=True)]
+    itemimg = {}                                                                    # item name -> picture (downloaded once; items without a picture show none)
+    for ja_i, en_i in item_en.items():
+        iid = NJ.get("item_ids", {}).get(norm(en_i))
+        if iid and fetch_png(ITEM_SPRITE.format(iid), SITE / "img" / "items" / f"{iid}.png"):
+            itemimg[ja_i] = f"img/items/{iid}.png"
+    out_rows = [{"spe": s, "mons": [{k: v for k, v in m.items() if k not in ("spe", "items_en")} for m in sorted(g, key=lambda x: x["rank"])]} for s, g in sorted(groups.items(), reverse=True)]
     for t in TYPE_ORDER:
         fetch_png(TYPE_SPRITE.format(next(i for i, n in T["tid"].items() if n == t)), SITE / "img" / "types" / f"{t}.png")
     chart = [[T["eff"].get((a, d), 1) for d in TYPE_ORDER] for a in TYPE_ORDER]
     data = {"updated": time.strftime("%Y-%m-%d", time.gmtime()), "season": rk.get("season"), "n": len(mons), "missing": missing,
             "credit": "Battle data provided by Pokémon Champions Battle Data (https://championsbattledata.com/)",
-            "types": [{"id": t, "ja": TYPE_JA[t]} for t in TYPE_ORDER], "chart": chart, "rows": out_rows}
+            "types": [{"id": t, "ja": TYPE_JA[t]} for t in TYPE_ORDER], "chart": chart, "itemimg": itemimg, "rows": out_rows}
     if len(mons) < 40:
         sys.exit("too few Pokemon - refusing to publish a broken table")      # the workflow stops here and the old site stays
     (SITE / "data").mkdir(parents=True, exist_ok=True)
