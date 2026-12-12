@@ -65,15 +65,21 @@ function cardHtml(m) {
   return `<div class="cname">${esc(m.name)}</div><div class="cty">${m.types.map(t => typeIcon(t)).join("")}</div><table class="cgrid">${rows}</table>` +
     chips("特性", "abilities", m.abilities) + chips("持ち物", "items", m.items) + `<div class="cdet" hidden></div>`;
 }
+function detHtml(name) {
+  const v = D.moves[name]; if (!v) return `<p class="cunk">この技のデータは、まだ登録されていません。</p>`;
+  const n = x => x == null ? "—" : x;
+  return `<div class="cfacts"><span class="cat ${CAT_CLASS[v.cat] || ""}">${esc(v.cat)}</span><span class="ct">${v.contact ? "接触する" : "接触しない"}</span></div>` +
+    `<div class="cfacts"><span>威力 <b>${n(v.power)}</b></span><span>命中 <b>${n(v.acc)}</b></span><span>PP <b>${n(v.pp)}</b></span></div>` + (v.desc ? `<p>${esc(v.desc)}</p>` : `<p class="cunk">この技の説明は、まだ登録されていません。</p>`);
+}
 function dexHtml(kind, name) {
   const t = D.dex[kind][name];
   return `<div class="dname">${esc(name)}</div>` + (t ? `<p>${esc(t)}</p>` : `<p class="cunk">${kind === "abilities" ? "この特性" : "この持ち物"}の説明は、まだ登録されていません。</p>`);
 }
-/* the card always opens at the same place: PC = top right, phone = top (the type chart sheet is docked at the bottom, so both can be open at once) */
+/* the card always opens at the same place: top right on PC and phone (the speed ranking grows from the left, so the right side is the free one); the type chart panel on the phone is docked at the bottom right, so both can be open at once */
 function place() {
   const card = $("#spcard"), top = Math.round($(".top").getBoundingClientRect().bottom) + 8;
   card.style.top = top + "px";
-  if (wide()) { card.style.left = "auto"; card.style.right = "12px"; } else { card.style.left = "8px"; card.style.right = "8px"; }
+  card.style.left = "auto"; card.style.right = wide() ? "12px" : "8px";
 }
 function showCard(el, pin) {
   const card = $("#spcard"), m = D.flat[+el.dataset.i];
