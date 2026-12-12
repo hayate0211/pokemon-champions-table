@@ -1,0 +1,50 @@
+name: 毎日データを更新して公開する
+
+on:
+  schedule:
+    - cron: "17 21 * * *"        # 毎日 21:17(UTC) = 日本時間の朝6:17
+  workflow_dispatch:             # GitHub の画面から手動でも実行できる
+  push:
+    branches: [main]
+
+permissions:
+  contents: write                # 更新したデータと新しい画像を、このリポジトリに書き戻す
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: データを作る(API を叩くのは、ここだけ)
+        run: python scripts/build_data.py
+
+      - name: 更新があればコミットする(新しい画像・データ)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "毎日のデータ更新"
+          git push
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deployment
+        uses: actions/deploy-pages@v4
