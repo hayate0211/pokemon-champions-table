@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the data of the site (run once a day by GitHub Actions; standard library only):
 
-  site/data/speed.json     the Speed ranking of the 50 most used Pokemon (Singles ladder) + base stats + types + the 6 most used moves (names) + the type chart
+  site/data/speed.json     the Speed ranking of the 80 most used Pokemon (Singles ladder) + base stats + types + the 6 most used moves (names) + the type chart
   site/img/pokemon/*.png   the pictures of those Pokemon (only the missing ones are downloaded; they stay in the repository)
   site/img/types/*.png     the 18 type icons (same: downloaded once)
 
@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "src"
 SITE = ROOT / "site"
 API = "https://championsbattledata.com/api"
-N = 50
+N = 80
 UA = {"User-Agent": "speedchart-site/1.0 (daily static build)"}
 CSV_URL = "https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv/{}.csv"
 SPRITE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{}.png"
